@@ -3,6 +3,34 @@
 The list of commits in this changelog is automatically generated in the release process.
 The commits follow the Conventional Commit specification.
 
+## [0.6.0] - 2026-11-30
+
+### 🚀 Features
+
+- Updated crypto-broker-client-go lib (#111)
+- Updated library and fixed typo (#108)
+- Updated library & updated sign and verify commands (#106)
+- Adjust version management in Taskfile and add default task (#98)
+- Updated crypto-broker-client-go lib (#94)
+- Updated go mod version and all dependencies (#93)
+
+### 🐛 Bug Fixes
+
+- Apply README to new stress test options (#99)
+- Adjust server step in CI workflow (#102)
+- Display descriptor for encrypt-data command (#95)
+- Fixed file naming (#92)
+
+### 💼 Other
+
+- Raw key bytes + PKCS8 (#109)
+- Fix otel logger (#104)
+- Implemented signData and verifyData commands (#96)
+
+### 🚜 Refactor
+
+- Stress tests (#107)
+
 ## [0.5.0] - 2026-08-26
 
 ### 🚀 Features
