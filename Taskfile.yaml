@@ -111,6 +111,24 @@ tasks:
     cmds:
       - ./bin/{{.APP_NAME}} decrypt-data 71416b876fb0d65c484ec20106af15a36454743b --profile=Default --keyRaw=67e1befda6538f162a308bb37b922441bed6e27039a26a48ad8e11c568c4cda0 --nonce=a83f89b37c90f937b8df5011 --aad=36e02c2a81c60eca849739d52dea95f7 --tag=a77b42e960d89683140cae283a87466e
 
+  kms:test-encrypt-data:
+    deps: [build]
+    desc: "Test Default profile AES-256-GCM encryption using the OpenBao known-answer fixture"
+    vars:
+      APP_NAME: '{{.APP_NAME | default "go-client-cli"}}'
+      KMS_KEY_ID: '{{.KMS_KEY_ID | default "secret_1"}}'
+    cmds:
+      - ./bin/{{.APP_NAME}} encrypt-data "Welcome CryptoBroker" --profile=Default --keyId={{.KMS_KEY_ID}} --nonce=a83f89b37c90f937b8df5011 --aad=36e02c2a81c60eca849739d52dea95f7
+
+  kms:test-decrypt-data:
+    deps: [build]
+    desc: "Test Default profile AES-256-GCM decryption using the OpenBao known-answer fixture"
+    vars:
+      APP_NAME: '{{.APP_NAME | default "go-client-cli"}}'
+      KMS_KEY_ID: '{{.KMS_KEY_ID | default "secret_1"}}'
+    cmds:
+      - ./bin/{{.APP_NAME}} decrypt-data 71416b876fb0d65c484ec20106af15a36454743b --profile=Default --keyId={{.KMS_KEY_ID}} --nonce=a83f89b37c90f937b8df5011 --aad=36e02c2a81c60eca849739d52dea95f7 --tag=a77b42e960d89683140cae283a87466e
+
   test-sign-data:
     deps: [build]
     desc: "Test Default profile ECDSA signing with the shared sign/verify fixture"
@@ -150,22 +168,35 @@ tasks:
     desc: "Test certificate signing command with Default profile"
     vars:
       APP_NAME: '{{.APP_NAME | default "go-client-cli"}}'
+      KEY_ID: '{{.KEY_ID | default ""}}'
     cmds:
       - |
-        rm -rf $TEST_OUTPUT_DIR
-        mkdir -p $TEST_OUTPUT_DIR
-        SIGNED_CERTIFICATE=$(./bin/{{.APP_NAME}} --profile=Default sign-certificate \
-                    --csr=$TEST_CSR_DIR/csr-nist-secp256r1.csr \
-                    --caCert="{{.KEY_FORMATS_DIR}}/ec-P-384-certificate.pem" \
-                    --caKey="{{.KEY_FORMATS_DIR}}/ec-P-384-pkcs8.der" \
-                    | {{.GREP_CMD}} 'BEGIN CERTIFICATE' \
-                    | jq -r '.response.SignedCertificate.Pem // empty')
-        if [ -n "$SIGNED_CERTIFICATE" ]; then
-          echo "$SIGNED_CERTIFICATE" > $TEST_OUTPUT_DIR/cert-response.pem
-          openssl x509 -inform PEM -in $TEST_OUTPUT_DIR/cert-response.pem -text
+        set -eu
+        OUTPUT_DIR="${TEST_OUTPUT_DIR:-tmp-tests}"
+        CSR_DIR="${TEST_CSR_DIR:-../crypto-broker-deployment/testing/certificates/test-csr}"
+        mkdir -p "$OUTPUT_DIR"
+        if [ -n "{{.KEY_ID}}" ]; then
+          set -- "--keyId={{.KEY_ID}}"
         else
-          echo "Certificate signing failed!"
+          set -- "--caCert={{.KEY_FORMATS_DIR}}/ec-P-384-certificate.pem" "--caKey={{.KEY_FORMATS_DIR}}/ec-P-384-pkcs8.der"
         fi
+        RESPONSE=$(CRYPTO_BROKER_LOG_FORMAT=json CRYPTO_BROKER_LOG_OUTPUT=stdout \
+          ./bin/{{.APP_NAME}} --profile=Default sign-certificate \
+          --csr="$CSR_DIR/csr-nist-secp256r1.csr" "$@")
+        SIGNED_CERTIFICATE=$(printf '%s\n' "$RESPONSE" \
+          | jq -r 'select(.msg == "Sign certificate response") | .response.SignedCertificate.Pem // empty')
+        test -n "$SIGNED_CERTIFICATE" || { echo "Certificate signing failed!" >&2; exit 1; }
+        printf '%s\n' "$SIGNED_CERTIFICATE" > "$OUTPUT_DIR/cert-response.pem"
+        openssl x509 -inform PEM -in "$OUTPUT_DIR/cert-response.pem" -text
+
+  kms:test-sign-certificate:
+    desc: "Test certificate signing with the same CSR, using OpenBao signing_key"
+    vars:
+      KMS_KEY_ID: '{{.KMS_KEY_ID | default "signing_key"}}'
+    cmds:
+      - task: test-sign-certificate
+        vars:
+          KEY_ID: '{{.KMS_KEY_ID}}'
 
   # More about benchmarks:
   # - https://pkg.go.dev/testing@go1.25.3#hdr-Benchmarks

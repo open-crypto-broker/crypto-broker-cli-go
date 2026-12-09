@@ -36,7 +36,7 @@ func NewSignCertificate(ctx context.Context, lib *cryptobrokerclientgo.Library, 
 }
 
 // Run executes command logic.
-func (command *SignCertificate) Run(ctx context.Context, filePathCSR, filePathCACert, filePathSigningKey, flagProfile, flagEncoding, flagSubject string, flagLoop int) error {
+func (command *SignCertificate) Run(ctx context.Context, filePathCSR, filePathCACert, filePathSigningKey, flagKeyID, flagProfile, flagEncoding, flagSubject string, flagLoop int) error {
 	defer func() { _ = command.gracefulShutdown() }()
 
 	rawContentCSR, err := command.readFileBytes(filePathCSR)
@@ -44,14 +44,23 @@ func (command *SignCertificate) Run(ctx context.Context, filePathCSR, filePathCA
 		return fmt.Errorf("could not read certificate signing request file, err: %w", err)
 	}
 
-	rawContentCACert, err := command.readFileBytes(filePathCACert)
-	if err != nil {
-		return fmt.Errorf("could not read CA Certificate file, err: %w", err)
-	}
+	var rawContentCACert []byte
+	keySource := cryptobrokerclientgo.KeySource{KeyID: flagKeyID}
 
-	rawContentSigningKey, err := command.readFileBytes(filePathSigningKey)
-	if err != nil {
-		return fmt.Errorf("could not read signing key file, err: %w", err)
+	if flagKeyID == "" {
+		rawContentCACert, err = command.readFileBytes(filePathCACert)
+
+		if err != nil {
+			return fmt.Errorf("could not read CA Certificate file, err: %w", err)
+		}
+
+		rawContentSigningKey, err := command.readFileBytes(filePathSigningKey)
+
+		if err != nil {
+			return fmt.Errorf("could not read signing key file, err: %w", err)
+		}
+
+		keySource.RawKey = rawContentSigningKey
 	}
 
 	var subject *string
@@ -62,14 +71,12 @@ func (command *SignCertificate) Run(ctx context.Context, filePathCSR, filePathCA
 	}
 
 	payload := cryptobrokerclientgo.SignCertificatePayload{
-		Profile: flagProfile,
-		CSR:     rawContentCSR,
-		KeySource: cryptobrokerclientgo.SignKeySource{Single: &cryptobrokerclientgo.KeySource{
-			RawKey: rawContentSigningKey,
-		}},
-		CACert:   rawContentCACert,
-		Subject:  subject,
-		Metadata: nil, // Will be set in signCertificate with trace context
+		Profile:   flagProfile,
+		CSR:       rawContentCSR,
+		KeySource: cryptobrokerclientgo.SignKeySource{Single: &keySource},
+		CACert:    rawContentCACert,
+		Subject:   subject,
+		Metadata:  nil, // Will be set in signCertificate with trace context
 	}
 
 	command.logger.Info(
