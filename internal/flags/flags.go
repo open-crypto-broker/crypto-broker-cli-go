@@ -5,6 +5,7 @@ var (
 	Loop               int
 	Profile            string
 	OutputFormat       string
+	OutputBytes        string
 	SignatureFormat    string
 	Encoding           string
 	Subject            string
