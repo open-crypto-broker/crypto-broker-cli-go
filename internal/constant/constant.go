@@ -4,6 +4,7 @@ package constant
 const (
 	KeywordFlagProfile            = "profile"
 	KeywordFlagLoop               = "loop"
+	KeywordFlagOutputBytes        = "output-bytes"
 	KeywordFlagOutputFormat       = "output-format"
 	KeywordFlagSignatureFormat    = "signature-format"
 	KeywordFlagEncoding           = "encoding"

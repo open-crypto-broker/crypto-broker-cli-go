@@ -38,13 +38,14 @@ func NewHashData(ctx context.Context, lib *cryptobrokerclientgo.Library, logger 
 }
 
 // Run executes command logic.
-func (command *HashData) Run(ctx context.Context, input []byte, flagOutputFormat string, flagProfile string, flagLoop int) error {
+func (command *HashData) Run(ctx context.Context, input []byte, flagOutputFormat string, flagProfile string, flagLoop int, outputBytes *uint32) error {
 	defer func() { _ = command.gracefulShutdown() }()
 
 	payload := cryptobrokerclientgo.HashDataPayload{
-		Input:    input,
-		Profile:  flagProfile,
-		Metadata: nil, // Will be set in hashBytes with trace context
+		Input:       input,
+		OutputBytes: outputBytes,
+		Profile:     flagProfile,
+		Metadata:    nil, // Will be set in hashBytes with trace context
 	}
 
 	if flagOutputFormat == "raw" {
