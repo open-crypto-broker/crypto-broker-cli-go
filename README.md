@@ -88,6 +88,24 @@ task test-sign-certificate
 
 For the sign command you need to have the [deployment repository](https://github.com/open-crypto-broker/crypto-broker-deployment) in the same parent directory as this repository. Check the command definitions in the `Taskfile` file to run your own custom commands.
 
+For OpenBao tests, first run `task openbao:setup` in the deployment repo.
+Start the server with `CRYPTO_BROKER_PROFILES_DIR` pointing to its
+`example-profiles/kms` directory and `CRYPTO_BROKER_KMS_DIR` pointing to `configs`.
+The profile name remains `Default`; KMS is enabled by that profile file's global settings.
+
+```shell
+task kms:test-encrypt-data
+task kms:test-decrypt-data
+task kms:test-sign-certificate
+```
+
+Encryption/decryption use `secret_1`; certificate signing uses `signing_key`.
+Override either task's key ID with `KMS_KEY_ID=your-key-id`. The KMS signing task
+uses the same CSR as `test-sign-certificate`, but sends only the
+key ID instead of a private key or CA certificate. The server retrieves both
+from OpenBao. Both signing tasks save the result to `tmp-tests/cert-response.pem`
+(or `TEST_OUTPUT_DIR` when configured).
+
 More thorough testing is also provided in the deployment repository. The same pipeline will run in GitHub Actions when submitting a Pull Request, so it is recommended to also clone and run the testing of the deployment repository.
 
 ## Support, Feedback, Contributing

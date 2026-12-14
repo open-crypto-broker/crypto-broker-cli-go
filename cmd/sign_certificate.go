@@ -26,16 +26,19 @@ func init() {
 	signCertificateCmd.Flags().StringVarP(&flags.FilePathCSR, constant.KeywordFlagFilePathCSR, "", "", "Specify relative path to CSR file")
 	signCertificateCmd.Flags().StringVarP(&flags.FilePathCACert, constant.KeywordFlagFilePathCACert, "", "", "Specify relative path to CA certificate file")
 	signCertificateCmd.Flags().StringVarP(&flags.FilePathSigningKey, constant.KeywordFlagFilePathSigningKey, "", "", "Path to the PKCS#8 signing key in DER or PRIVATE KEY PEM format")
+	signCertificateCmd.Flags().StringVarP(&flags.KeyID, constant.KeywordFlagKeyID, "", "", "Specify KMS signing key ID")
 
 	var err error
 	err = errors.Join(err, signCertificateCmd.MarkFlagRequired(constant.KeywordFlagFilePathCSR))
-	err = errors.Join(err, signCertificateCmd.MarkFlagRequired(constant.KeywordFlagFilePathCACert))
-	err = errors.Join(err, signCertificateCmd.MarkFlagRequired(constant.KeywordFlagFilePathSigningKey))
+
 	if err != nil {
 		panic(err)
 	}
 
-	signCertificateCmd.MarkFlagsRequiredTogether(constant.KeywordFlagFilePathCSR, constant.KeywordFlagFilePathCACert, constant.KeywordFlagFilePathSigningKey)
+	signCertificateCmd.MarkFlagsOneRequired(constant.KeywordFlagFilePathSigningKey, constant.KeywordFlagKeyID)
+	signCertificateCmd.MarkFlagsRequiredTogether(constant.KeywordFlagFilePathCACert, constant.KeywordFlagFilePathSigningKey)
+	signCertificateCmd.MarkFlagsMutuallyExclusive(constant.KeywordFlagFilePathSigningKey, constant.KeywordFlagKeyID)
+	signCertificateCmd.MarkFlagsMutuallyExclusive(constant.KeywordFlagFilePathCACert, constant.KeywordFlagKeyID)
 }
 
 var signCertificateCmd = &cobra.Command{
@@ -86,7 +89,7 @@ var signCertificateCmd = &cobra.Command{
 			panic(err)
 		}
 
-		err = signCertificateCommand.Run(ctx, flags.FilePathCSR, flags.FilePathCACert, flags.FilePathSigningKey, flags.Profile, flags.Encoding, flags.Subject, flags.Loop)
+		err = signCertificateCommand.Run(ctx, flags.FilePathCSR, flags.FilePathCACert, flags.FilePathSigningKey, flags.KeyID, flags.Profile, flags.Encoding, flags.Subject, flags.Loop)
 		if err != nil && !errors.Is(err, cryptobroker.ErrCircuitOpen) {
 			shutdownTracer()
 			logger.Error("Failed to run sign certificate command", "error", err)
