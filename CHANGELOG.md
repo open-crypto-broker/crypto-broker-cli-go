@@ -3,6 +3,16 @@
 The list of commits in this changelog is automatically generated in the release process.
 The commits follow the Conventional Commit specification.
 
+## [0.6.1] - 2026-12-17
+
+### 🚀 Features
+
+- Pin internal workflows (#115)
+- Pin Taskfile version (#114)
+- Add --output-bytes to hash-data for SHAKE (#113)
+- Updated minimal required go version and deps (#112)
+- Add kms tasks for encode/decode and sign-certificate (#103)
+
 ## [0.6.0] - 2026-11-30
 
 ### 🚀 Features
