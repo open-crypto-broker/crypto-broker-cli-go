@@ -2,7 +2,7 @@ package command
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"log/slog"
 	"os"
@@ -106,7 +106,7 @@ func (command *Benchmark) runBenchmark(ctx context.Context) error {
 
 	timestampFinish := time.Now()
 	durationElapsed := timestampFinish.Sub(timestampStart)
-	marshalledResp, err := json.MarshalIndent(responseBody, " ", "  ")
+	marshalledResp, err := json.Marshal(responseBody)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())

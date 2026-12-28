@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"github.com/spf13/cobra"
 
@@ -33,7 +33,7 @@ var versionCmd = &cobra.Command{
 			return
 		}
 
-		b, err := json.MarshalIndent(out, "", "  ")
+		b, err := json.Marshal(out)
 		if err != nil {
 			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "failed to marshal version JSON: %v\n", err)
 
